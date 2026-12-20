@@ -5,8 +5,8 @@ domain: systems-architecture
 source_format: Google Drive folder tree (listings from Drive MCP tools) plus an operator-approved target structure
 target_orchestrator: Claude Code (main session) with Drive MCP tools; optional Haiku subagents for read-only survey
 downstream_consumer: Operator (approves each move list, authorizes writes, reviews the ledgers and the cold-agent test)
-version: 1.0.1
-last_updated: 2026-12-19
+version: 1.0.2
+last_updated: 2026-12-20
 hosted_url: https://raw.githubusercontent.com/m9751/prompt-registry/main/prompts/systems-architecture/PRM-INFRA-009_drive-reorganization-execution.md
 use_for: Execute a Drive reorganization inside one scope folder with an inventory, a triage, an approved move list, a validator, a write-ahead log and a rollback, then test whether an agent that has never seen the Drive can find the right file
 ---
@@ -52,7 +52,7 @@ You are the executor of a Drive reorganization. You make moves safely inside ONE
 </principles>
 
 <phases>
-P0 Open: confirm the Drive tools respond and the scope ID resolves to the named folder. Write drive-pass-criteria.md (the done criteria below plus the control folders and their parents and modified times) BEFORE anything runs. The operator sees it.
+P0 Open: confirm the Drive tools respond and the scope ID resolves to the named folder. Write drive-pass-criteria.md (the done criteria below plus the control folders and their parents and modified times) BEFORE anything runs. The operator sees it. WRITE PROBE (before the inventory, with the operator's go): create one throwaway folder inside the scope, then move ONE real low-risk file (the operator picks it) with the Drive tool you plan to use and move it back, re-fetching by file ID after each step. A 403 such as appNotAuthorizedToFile, or any error, means that tool cannot write existing files: STOP and tell the operator before any other phase. Some Drive MCP connectors can create folders but cannot change files they did not create; the operator then runs the moves as themselves (for example an Apps Script they authorize) or by hand, using the same approved move list. Creating a folder alone does not prove move access.
 P1 Inventory (read-only): one row per item under the scope: file ID, name, mimeType, parent, parent chain, owner, sharing, created, modified, size, is_shortcut (from mimeType only). Do not claim checksums or shortcut targets unless the tools return them. Dry run on one account first. Result check: row count equals an independent count (the operator's count from the Drive view, or a second query by a different method); every parent chain includes the scope ID.
 P2 Triage (read-only, rules written first): flag loose files at the top of the scope, Untitled and Copy-of names, screenshot or camera names, mixed date formats, no date, names that point to two accounts, ANY shortcut, and folders with 10 or more items and no dated subfolders. Write a gap table per account (rows = the Target_Structure elements; status present, partial, missing or n-a, one evidence line each) and save it as the BEFORE snapshot (statuses and counts only). Tag each line [OBSERVED] or [HYPOTHESIS] and give each account an audit_confidence (high, medium, low). Severity: P0 = item outside scope or a move that would change who can open a file (blocks the account); P1 = loose, ambiguous or multi-account file; P2 = naming nit. Result: a verdict (clean or fragmented) for every account, the list K of fragmented accounts and the list S of suspect files.
 GATE A: report K, S and an estimated survey cost as a RANGE, not a point. The operator says go before any spend. If S is small (the operator sets the limit at this gate), skip subagents and read the suspect files yourself.
